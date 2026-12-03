@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+
+      # go.sum is deliberately not committed: the first resolve writes it.
+      - name: Resolve modules
+        run: go mod tidy
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Go tests
+        run: go test ./... -race -count=1
+
+      - name: Install OPA
+        uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+
+      - name: Rego tests
+        run: opa test policies -v
+
+      - name: Build binaries
+        run: |
+          go build -o bin/mcp-gateway ./cmd/gateway
+          go build -o bin/mcp-gateway-approve ./cmd/approve
+          go build -o bin/mcp-demo-server ./cmd/demo-mcp-server
+
+      # The demo is the acceptance test: safe read, held delete, human approval,
+      # token replay, protected namespace, prompt injection, redaction, budget.
+      - name: End-to-end demo
+        run: make demo
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images
+        run: docker compose -f deploy/docker-compose.yaml build

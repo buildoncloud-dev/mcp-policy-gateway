@@ -1,0 +1,6 @@
+bin/
+state/
+*.log
+.env
+__pycache__/
+*.pyc

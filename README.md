@@ -364,26 +364,6 @@ Honest list of what this POC does not do:
 10. **Multi-tenancy.** Per-tenant bundles and quotas, and a clear answer to "which
     policy version was in force when this call was allowed".
 
-## Resume bullets
-
-Each number below is observable from `make demo` output or `GET /metrics`; no
-metric is estimated.
-
-- Built a single-binary Go gateway that enforces a Rego policy bundle on every
-  MCP tool call across HTTP and stdio transports; `make demo` asserts 14
-  end-to-end checks over 11 scripted tool calls, covering 5 distinct deny paths
-  and 7 machine-readable deny reason codes.
-- Implemented human-in-the-loop approval with HMAC tokens bound to agent, tool
-  and a SHA-256 hash of the arguments, so every replay in the suite (different
-  arguments, different agent, tampered token) is rejected with
-  `approval_invalid`.
-- Moved secret redaction into policy: the bundle publishes 17 sensitive key names
-  and 6 value patterns, and the gateway strips them from every tool result, with
-  `mcp_redactions_total` exposing the per-tool count for alerting.
-- Instrumented all decision paths with 8 Prometheus metrics and OTel spans, and
-  provisioned an 8-panel Grafana dashboard, making allow/deny/hold rates and Rego
-  p95 latency visible without reading logs.
-
 ## Notes
 
 - `go.sum` is intentionally absent; `make build` (and therefore `make demo`)
